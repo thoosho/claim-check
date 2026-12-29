@@ -35,7 +35,7 @@ class Made(unittest.TestCase):
 
         from claim_check import __version__
         self.assertEqual(tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))["project"]["version"], __version__)
-        for page in ROOT.glob("docs/*.md"):
+        for page in [ROOT / "README.md", *ROOT.glob("docs/*.md")]:
             for tag in re.findall(r"uses: yaitsmesj/claim-check@(\S+)", page.read_text("utf-8")):
                 self.assertEqual(tag, f"v{__version__}", page.name)
 

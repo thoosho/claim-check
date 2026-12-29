@@ -55,6 +55,28 @@ The [get started guide](docs/get-started.md) does this step by step in about ten
 
 > Running a claims file runs your code and the code in the packs it uses. Only run files and packs you trust.
 
+### On every pull request
+
+```yaml
+name: claims
+on: [pull_request]
+permissions: { contents: read, pull-requests: write }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      # install your project here
+      - uses: yaitsmesj/claim-check@v0.2.0
+        with: { file: claims.toml, reviews: "true" }
+```
+
+The result is in the summary of the run. With `reviews: "true"`, one comment on the pull request also says which AI model
+families or people reviewed the change, and what nobody looked at. Leave that out if you only want the claims.
+
 ## The four ideas
 
 **Every word has a meaning.** "The setting is respected" is not allowed here. It became four intents: each listed value
