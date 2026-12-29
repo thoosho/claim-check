@@ -33,8 +33,15 @@ An AI assistant (Claude) works on this repository once a day, started by the own
 
 ## Release
 
-1. Change the version in `pyproject.toml` and `claim_check/__init__.py`, and add a part to `CHANGELOG.md`. Merge it.
-2. Push a tag with the same number, such as `v0.2.0`. A workflow tests the package and makes the release.
+**When:** a fix for a crash or a wrong answer goes out as soon as it is merged. Anything else waits at most two weeks: if
+"Not released yet" in [CHANGELOG.md](../CHANGELOG.md) has a line, release it. New things raise the middle number (0.2 to
+0.3), fixes alone raise the last one (0.2.0 to 0.2.1). Something that stops working for people who use it raises the
+middle number too, and comes first in the notes.
+
+1. Change the version in `pyproject.toml` and `claim_check/__init__.py`, and rename "Not released yet" in `CHANGELOG.md`
+   to the number. Change the version in the examples too: `git grep "claim-check@v"`. Merge it.
+2. Push a tag with the same number, such as `v0.2.0`. A workflow tests the package and makes the release, with that part
+   of the changelog as its notes. A release can't be taken back, so the owner says yes to each one.
 
 To also publish on PyPI, once: on pypi.org add a "pending publisher" for the project `claimchecks`, this repository, the
 workflow `release.yml` and the environment `pypi`. Then set the repository variable `PUBLISH_TO_PYPI` to `true`.

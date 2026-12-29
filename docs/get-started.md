@@ -89,7 +89,7 @@ jobs:
       - uses: actions/setup-python@v7
         with: { python-version: "3.13" }
       # install your project here
-      - uses: yaitsmesj/claim-check@v0.1.0
+      - uses: yaitsmesj/claim-check@v0.2.0
         with: { file: claims.toml }
 ```
 

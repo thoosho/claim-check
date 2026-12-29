@@ -1,13 +1,23 @@
 # Changelog
 
-## Not released yet
+## 0.2.0
 
-- Review notes ([docs](docs/review-notes.md)): a one-line format, as a commit trailer or a comment, that says which model
-  family reviewed which files. `claim-check reviews` shows the gaps on three axes: how many families, which files they
-  saw, and which risky files have too few. `claim-check note` writes a note. Nothing asks an AI.
-- The action can show reviews on every pull request (`reviews: "true"`), in the summary and in one comment.
-  `claim-check reviews --each` gives one row per change on a branch, and a badge. This repository uses both on itself.
-- New intent `signin/taken-name-kept`: signing up with a name that is taken doesn't give away the account. The shop uses it.
+Now it also shows who reviewed a change, and what nobody looked at. Nothing you use from 0.1.0 has to change.
+
+**How well does it work?** On 30 real bugs from public Python projects it noticed 12. In 15 of the 30 it still flagged
+something after the fix. It is an early experiment, and a pass is not proof.
+
+**New**
+
+- **Review notes:** one line that says which AI model family, or which person, reviewed which files.
+  `claim-check reviews` shows the gaps: too few kinds of reviewers, files nobody saw, and risky files that want more eyes.
+  `claim-check note` writes a line for you. No AI decides anything here. [How it works](docs/review-notes.md)
+- **On every pull request:** the GitHub action can show those gaps in the summary and in one comment (`reviews: "true"`).
+  `claim-check reviews --each` lists every change on a branch, and makes a badge.
+- **A new check for sign-up,** `signin/taken-name-kept`: signing up with a name that is taken must not give away the account.
+
+**Fixed**
+
 - `claim-check run` no longer stops with a crash when a failing input has letters that the terminal can't show. Found in
   [issue 18](https://github.com/yaitsmesj/claim-check/issues/18), fixed by
   [@jeremyjpj0916](https://github.com/jeremyjpj0916). `claim-check reviews` and `note` do the same.
