@@ -1,0 +1,27 @@
+name: try the action
+on: { push: { branches: [claude/try-action-0.2.0] } }
+permissions: { contents: read }
+jobs:
+  fails-and-still-shows-reviews:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - id: both
+        continue-on-error: true
+        uses: ./
+        with: { file: examples/node-payments/claims.toml, reviews: "true" }
+      - run: |
+          test "${{ steps.both.outcome }}" = failure
+          echo "the step failed, as it should"
+  passes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      - uses: yaitsmesj/claim-check@claude/release-0.2.0
+        with: { file: examples/python-cache/claims.toml }
