@@ -1,0 +1,43 @@
+# Temporary. Runs the reviews step of action.yml on pull requests that already exist, with a token that can only read,
+# as in a pull request from a fork. It checks out only this repository's own code.
+name: try the action like a fork
+on: { push: { branches: [claude/try-action-0.2.0] } }
+permissions: { contents: read, pull-requests: read, issues: read }
+jobs:
+  fork:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { pr: 73, as: fork }
+          - { pr: 71, as: fork }
+          - { pr: 51, as: "same repository, token cannot write" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.13" }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ matrix.pr }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/pulls/$PR" | python -c 'import json,sys; json.dump({"pull_request": json.load(sys.stdin)}, sys.stdout)' > "$RUNNER_TEMP/event.json"
+          get() { python -c 'import json,sys,functools; print(functools.reduce(lambda d,k: d[k], sys.argv[2].split("."), json.load(open(sys.argv[1]))["pull_request"]))' "$RUNNER_TEMP/event.json" "$1"; }
+          git fetch --quiet origin "refs/pull/$PR/head"
+          python - > "$RUNNER_TEMP/step.sh" <<'P'
+          text = open("action.yml").read()
+          block = text[text.index("- if: inputs.reviews == 'true'"):]
+          block = block[block.index("run: |\n") + 7: block.index("\n    # Also when the reviews have a gap")]
+          print("\n".join(line[8:] for line in block.splitlines()))
+          P
+          export CODE="$PWD" RULES="" BOTS="github-actions[bot]" STRICT=false COMMENT=true AUTHOR="github-actions[bot]"
+          export BASE_SHA="$(get base.sha)" HEAD_SHA="$(get head.sha)" HEAD_REPO="$(get head.repo.full_name)" OPENED_BY="$(get user.login)"
+          export GITHUB_EVENT_PATH="$RUNNER_TEMP/event.json"
+          echo "head: $HEAD_REPO, opened by $OPENED_BY"
+          code=0; bash --noprofile --norc -eo pipefail "$RUNNER_TEMP/step.sh" || code=$?
+          echo "--- exit code $code"; cat "$RUNNER_TEMP/claim-check-reviews.md"
+          test "$code" = 0
+          if grep -q "Could not read" "$RUNNER_TEMP/claim-check-reviews.md"; then exit 1; fi
