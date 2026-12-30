@@ -299,8 +299,7 @@ def _lines(b: dict, cell) -> list[str]:
     if b["next"]:
         lines += ["", f"**Raises it most now (+{b['gain']}):** a review of the whole change by {cell(', or by '.join(b['next']))}."]
     if b["also"]:
-        them = ", or ".join(f"{a['who']} reads it too (+{a['gain']})" for a in b["also"])
-        lines.append(f"An AI wrote this, so it also helps when {cell(them)}.")
+        lines.append(f"An AI wrote this, so a review by the person who opened it counts too (+{b['also'][0]['gain']}).")
     lines += [""] + [f"- {cell(h)}" for h in b["hints"]] if b["hints"] else []
     if not b["ai_known"]:
         lines += ["", "We can't tell which maker's AI wrote this, if any did. So a review by that maker looks like one from outside."]
@@ -318,15 +317,15 @@ WHAT = "Breadth counts who looked. It doesn't mean that the change is right: man
 
 def as_markdown(b: dict, commit: str = "", keep: list[str] = ()) -> str:
     lines = [f"### {headline(b)} {'●' * b['points']}{'○' * (b['of'] - b['points'])}", "", *_lines(b, _cell), "", WHAT, "",
-             "<details><summary><b>Add a review</b>: any AI model, or you</summary>", "",
+             "<details><summary><b>Add a review</b>: any person, any AI model</summary>", "",
              "**A person:** read the change, press *Review changes* on GitHub, and approve or ask for changes. Write what you tried, and name a changed file.", "",
              "**An AI model:** read the change without help from whoever wrote it. Then comment here with one line of its own, and only",
              "for a review that really happened:", "", "```",
              f"Review-Note: family=YOUR-MAKER; model=YOUR-MODEL; saw=all; verdict=comment; commit={commit[:12] or 'COMMIT'}; checked=WHAT YOU TRIED, WITH A FILE NAME",
              "```", "", "`verdict` is `approve`, `changes` or `comment`. Report bugs in words too.",
              "For example: `checked=ran cache.py with an empty key, and read the locking twice`.", "",
-             *([f"**You, {b['also'][0]['who']}:** GitHub doesn't let you approve your own pull request, so comment with this line after you",
-                "read it:", "", "```", f"Review-Note: family=human; reviewer={b['also'][0]['who']}; saw=all; verdict=comment; "
+             *(["**The person who opened it:** GitHub doesn't offer them approval of their own pull request. A comment with this line counts",
+                "instead, with their GitHub name:", "", "```", "Review-Note: family=human; reviewer=YOUR-NAME; saw=all; verdict=comment; "
                 f"commit={commit[:12] or 'COMMIT'}; checked=WHAT YOU TRIED, WITH A FILE NAME", "```", ""] if b["also"] else []),
              "**Not a maintainer?** A maintainer reads your review and counts it with the comment `Review-Accept: YOUR-NAME`.", "",
              "A review by button changes the score in a minute or two. A comment counts from the next run of this check.", "", "</details>", ""]
