@@ -16,13 +16,14 @@ claim-check is a set of tools for that question. It shows what holds, who looked
 
 Use one or both. More tools for the same question can join: [roadmap](docs/roadmap.md).
 
-**How good is it?** On 30 random bugs from real projects, claim checks noticed 12, and still flagged 15 of the 30 fixed versions.
-Use it next to your own tests. [Everything we measured](docs/evidence.md).
+**How good is it?** On 30 random bugs from real projects, claim checks noticed 12, and gave 4 to 6 of the 30 fixed versions a
+false alarm. On 40 wrong AI answers to small tasks, they noticed 23, as many as ordinary tests did. So use it next to your own
+tests, not instead of them. [Everything we measured](docs/evidence.md).
 
 **Are you an AI agent?** [The guide for agents](docs/for-agents.md) says when each part fits, when it doesn't, and how to set it
 up.
 
-> **Version 0.1, an early experiment.** No outside reviewers yet. Come and make it something people can lean on:
+> **Version 0.2, an early experiment.** No outside reviewers yet. Come and make it something people can lean on:
 > [ways to help, from ten minutes](CONTRIBUTING.md).
 
 ## Claim checks
@@ -40,7 +41,7 @@ Two walkthroughs with pictures: **[a refund that pays out too much](docs/walkthr
 
 ## Multi-model review
 
-One AI often reviews what another AI wrote. Two reviews by the same model can share a blind spot, and a file that no reviewer
+One AI often reviews what another AI wrote. Reviews can share a blind spot, and a file that no reviewer
 opened looks just like one that passed. A one-line *review note* in the commit message records who reviewed what:
 
 ```text
@@ -50,7 +51,7 @@ Review-Note: family=openai; model=gpt-6; saw=src/prices.py; verdict=changes
 `claim-check reviews` reads the notes and shows the gaps. Your own reviewers write them, AI or human. Without notes, all it can
 say is that nothing is known.
 
-![The report. 2 independent reviewers. The login file is high risk and only one model family saw it. Nobody saw the search file. One reviewer asks for changes.](docs/images/reviews-gaps.svg)
+![The report. The review breadth is 0 of 5. 2 independent reviewers. The login file is high risk and only one model family saw it. Nobody saw the search file. One reviewer asks for changes.](docs/images/reviews-gaps.svg)
 
 It also works on every pull request, where it reads notes in comments too and answers with one comment (from a fork, only in the
 summary of the run), and as a badge like the one on this page.
@@ -63,10 +64,10 @@ summary of the run), and as a badge like the one on this page.
 ## Use it
 
 ```bash
-pip install https://github.com/yaitsmesj/claim-check/archive/refs/heads/main.zip
+pip install https://github.com/yaitsmesj/claim-check/archive/refs/tags/v0.2.0.zip
 ```
 
-With uv: `uv add --dev "claimchecks @ https://github.com/yaitsmesj/claim-check/archive/refs/heads/main.zip"`. The package is
+With uv: `uv add --dev "claimchecks @ https://github.com/yaitsmesj/claim-check/archive/refs/tags/v0.2.0.zip"`. The package is
 called `claimchecks`, the command `claim-check`.
 
 ```bash
@@ -101,6 +102,38 @@ claim-check reviews --base origin/main
 
 > **There is no sandbox.** Running a claims file runs your code and the code in the packs it uses, with your rights on your
 > computer. Only run files and packs you trust, and use test accounts: [security](SECURITY.md).
+
+### On every pull request
+
+```yaml
+name: claims
+on: [pull_request]
+permissions: { contents: read }
+jobs:
+  claims:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      # install your project here
+      - uses: yaitsmesj/claim-check@v0.2.0
+        with: { file: claims.toml }
+  reviews:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pull-requests: write, issues: read }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      - uses: yaitsmesj/claim-check@v0.2.0
+        with: { file: "", reviews: "true" }
+```
+
+Use one job or both. The first runs your code, so it gets no write access. The second writes one comment that says who
+reviewed the change and what nobody looked at. Both put the result in the summary of the run.
 
 ## The ideas behind the claims
 

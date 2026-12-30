@@ -29,11 +29,28 @@ class Made(unittest.TestCase):
                 if not link.startswith(("http", "../../../issues", "../../issues")):
                     self.assertTrue((page.parent / link).exists(), f"{page.name}: {link}")
 
-    def test_the_package_has_the_same_version(self):
+    def test_one_version_everywhere(self):
+        import json
+        import re
         import tomllib
 
         from claim_check import __version__
         self.assertEqual(tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))["project"]["version"], __version__)
+        plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text("utf-8"))
+        self.assertEqual(plugin.get("version", __version__), __version__)
+        for page in [ROOT / "README.md", ROOT / "skills/claim-check/SKILL.md", *ROOT.glob("docs/*.md")]:
+            for tag in re.findall(r"(?:uses: yaitsmesj/claim-check@|claim-check/archive/refs/tags/)(v[\d.]*\d)", page.read_text("utf-8")):
+                self.assertEqual(tag, f"v{__version__}", page.name)
+
+    def test_release_notes(self):
+        from claim_check import __version__
+        from release_notes import notes
+        text = "# Changelog\n\n## 2.0\n\nTwo\nlines, [docs](docs/map.md).\n\n- one\n  item\n- [two](https://x)\n\n## 1.0\n\nOld\n"
+        self.assertEqual(notes(text, "v2.0"), "Two lines, [docs](https://github.com/yaitsmesj/claim-check/blob/v2.0/docs/map.md)."
+                                              "\n\n- one item\n- [two](https://x)\n")
+        with self.assertRaises(SystemExit):
+            notes(text, "v3.0")
+        self.assertTrue(notes((ROOT / "CHANGELOG.md").read_text("utf-8"), f"v{__version__}"))
 
     def test_readme_for_pypi_has_no_short_links(self):
         import re

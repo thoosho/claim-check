@@ -1,41 +1,61 @@
 # Changelog
 
-## Not released yet
+## 0.2.0
 
-- **Review breadth, 0 to 5**, at the top of `claim-check reviews` and of the comment on a pull request: how many different AI makers
-  and people read all of a change, what is still open, and who would raise it most
-  ([how](docs/review-notes.md#how-broad-was-the-review)). Reviews with GitHub's own button count, and a maintainer can count a
-  stranger's review with `Review-Accept: name`.
-- Issues say who they suit, what they need and who should review the result ([how](docs/pick-an-issue.md)). `claim-check issues`
-  lists the ones that suit you.
-- The skill can be added to Claude Code as a plugin: `/plugin install claim-check --marketplace yaitsmesj/claim-check`.
-- Review notes ([docs](docs/review-notes.md)): a one-line format, as a commit trailer or a comment, that says which model
-  family reviewed which files. `claim-check reviews` shows the gaps on three axes: how many families, which files they
-  saw, and which risky files have too few. `claim-check note` writes a note. Nothing asks an AI.
-- The action can show reviews on every pull request (`reviews: "true"`), in the summary and in one comment.
-  `claim-check reviews --each` gives one row per change on a branch, and a badge. This repository uses both on itself.
-- New intent `signin/taken-name-kept`: signing up with a name that is taken doesn't give away the account. The shop uses it.
-- New intent `core/listed-results`: for each input you list, the code returns the result you wrote next to it. It asks
-  where those results come from. Until now nothing here looked at a plain wrong answer
-  ([issue 19](https://github.com/yaitsmesj/claim-check/issues/19)).
-- `claim-check start <pack> --adapter python` (or `node`) writes the claims file and an adapter to fill in. An unfinished
-  adapter can't pass. It takes several packs and intents at once.
-- A [guide for AI agents](docs/for-agents.md): fit, install, exit codes and JSON. The first score on bugs of real projects:
-  [12 of 30 noticed](docs/evidence.md). The README and the guides present two main parts: claim checks
-  and multi-model review.
-- `claim-check suggest` also takes a file with the request, and says so when nothing fits. Parts of a bigger intent are no
-  longer listed twice.
-- A mistake in an adapter, such as a wrong name, no longer counts as a refusal in `core/setting-unknown-refused` and
-  `core/same-output-as-before`. `core/input-unchanged` and `core/secret-not-in-output` no longer pass for a session, which
-  can't show what they look for.
-- `claim-check run --help` explains the exit codes. A failure after many steps says when earlier steps are left out.
-- `payments/charge-and-refund` takes `amounts` and `cache/basic-cache` takes `keys`, like the smaller intents in them.
-- `claim-check run` no longer stops with a crash when a failing input has letters that the terminal can't show. Found in
-  [issue 18](https://github.com/yaitsmesj/claim-check/issues/18), fixed by
-  [@jeremyjpj0916](https://github.com/jeremyjpj0916). `claim-check reviews` and `note` do the same.
-- `claim-check reviews` gives one clear line when it runs outside a git repository or doesn't know a branch.
-- A bug that a check misses can go in `missed()` in `examples.py`. `claim-check gate` counts it as known to slip through and
-  passes. Once the check catches it, the gate asks to move it to `bugs()`.
+claim-check now also shows who reviewed a change, and what nobody looked at. It is also stricter: several kinds of broken
+code that could pass before no longer do.
+
+**How well does it work?** It misses many bugs, so use it next to your own tests, not instead of them:
+
+- Of 30 real bugs from public Python projects, it noticed 12. After the fix, 4 to 6 of the 30 still got a false alarm.
+- Of 40 wrong AI answers to small tasks, it noticed 23, as many as ordinary tests. It flagged 3 of 40 right answers, the
+  tests 2. That is with the new `core/listed-results`. Without it, on 38 other tasks, it noticed 6, ordinary tests 26, and an
+  AI that read the code 31.
+
+[How we measured, and more](docs/evidence.md)
+
+**What may change for you**
+
+- Your claims files from 0.1.0 still work, but a claim that passed by mistake can now fail or say "could not run".
+- A claim about an async function or a generator says "could not run", because calling it runs nothing yet.
+- Everything a claim started ends with it, also a server. A claim can't read from the keyboard.
+- The GitHub action stops on a typing mistake such as `strict: yes`. Before, that quietly turned the option off.
+
+**New**
+
+- **Multi-model review:** a one-line note says which AI model family, or which person, reviewed which files.
+  `claim-check reviews` starts with a number from 0 to 5 that says how widely a change was reviewed. Below it are the gaps, and
+  who would raise the number most. More reviewers means more eyes, not a right change, and a note doesn't prove that the
+  review happened. [How it works](docs/review-notes.md)
+- **On every pull request:** the GitHub action can show this in the summary and in one comment (`reviews: "true"`).
+  `claim-check reviews --each` lists every change on a branch, and makes a badge.
+- **Quicker to start:** `claim-check start <pack> --adapter python` (or `node`) writes the claims file and an adapter to fill
+  in. `suggest` also reads a file, and says so when nothing fits. `run --help` explains the exit codes.
+- **For AI agents:** [a guide](docs/for-agents.md), and the skill as a Claude Code plugin:
+  `/plugin install claim-check --marketplace yaitsmesj/claim-check`
+- **For people who want to help:** our issues say who they suit, and `claim-check issues` lists the ones that suit you.
+  When a check misses a bug, you can send in just that bug, as `missed()` in `examples.py`.
+- **A new check for plain wrong answers,** `core/listed-results`: you list inputs, and the answers that the request asks for.
+  The code must give those. It is as good as your list.
+- **A new pack for web pages,** `web`. Its first check, `web/form-labels`, looks for form fields without a label.
+- **A new check for sign-up,** `signin/taken-name-kept`: signing up with a name that is taken must not give away the account.
+- `payments/charge-and-refund` takes `amounts`, and `cache/basic-cache` takes `keys`.
+
+**Fixed**
+
+- Broken code no longer passes when it changes its input in place, when it writes a secret through a logger or another
+  program, or when an adapter has a mistake such as a wrong name.
+- A run no longer leaves programs behind, and an answer is used as soon as it is there.
+- `claim-check run` no longer crashes when a failing input has letters that the terminal can't show. Files saved by Windows
+  tools can be read.
+- The check of upload names tries one more way out of the folder, and `signin/own-data-only` tries an empty session.
+- A failure after many steps says when earlier steps are left out.
+
+**Thank you** to the first four people from outside who helped:
+[@jeremyjpj0916](https://github.com/jeremyjpj0916) ([#27](https://github.com/yaitsmesj/claim-check/pull/27)),
+[@SuNeK9](https://github.com/SuNeK9) ([#71](https://github.com/yaitsmesj/claim-check/pull/71)),
+[@Fr0styBox](https://github.com/Fr0styBox) ([#73](https://github.com/yaitsmesj/claim-check/pull/73)) and
+[@Sinan2114](https://github.com/Sinan2114) ([#78](https://github.com/yaitsmesj/claim-check/pull/78)).
 
 ## 0.1.0
 

@@ -14,6 +14,11 @@ jobs:
         with: { python-version: "3.13" }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
+      - name: The notes for this version, from CHANGELOG.md
+        run: |
+          mkdir dist-notes
+          python tools/release_notes.py "$GITHUB_REF_NAME" > dist-notes/notes.md
+          cat dist-notes/notes.md
       - name: Full addresses in the README, because PyPI shows it on its own
         run: python tools/readme_for_pypi.py "$GITHUB_REF_NAME" > README.pypi && mv README.pypi README.md
       # The tools that make the package are locked too: exact versions and file hashes.
@@ -29,6 +34,8 @@ jobs:
           claim-check gate
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: dist, path: dist }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: notes, path: dist-notes }
 
   github:
     needs: build
@@ -38,7 +45,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: dist, path: dist }
-      - run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes --repo "$GITHUB_REPOSITORY"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: notes, path: notes }
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --notes-file notes/notes.md --generate-notes --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
 

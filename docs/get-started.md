@@ -5,17 +5,17 @@ About ten minutes, most of it reading. You need Python 3.11 or newer. Your own c
 ## 1. Install
 
 ```bash
-pip install https://github.com/yaitsmesj/claim-check/archive/refs/heads/main.zip
+pip install https://github.com/yaitsmesj/claim-check/archive/refs/tags/v0.2.0.zip
 ```
 
 There are no other packages to install. In a project that uses uv:
 
 ```bash
-uv add --dev "claimchecks @ https://github.com/yaitsmesj/claim-check/archive/refs/heads/main.zip"
+uv add --dev "claimchecks @ https://github.com/yaitsmesj/claim-check/archive/refs/tags/v0.2.0.zip"
 ```
 
-`git+https://` also works with pip, but not with uv, which can't read this kind of git repository (sha256) yet. `main`
-moves: [how to keep one version](for-agents.md#install).
+`git+https://` also works with pip, but not with uv, which can't read this kind of git repository (sha256) yet. This
+address keeps one version: [more on that](for-agents.md#install).
 
 ## 2. See it find a mistake
 
@@ -97,7 +97,7 @@ jobs:
       - uses: actions/setup-python@v7
         with: { python-version: "3.13" }
       # install your project here
-      - uses: yaitsmesj/claim-check@main   # or a full commit, to keep one version
+      - uses: yaitsmesj/claim-check@v0.2.0
         with: { file: claims.toml }
 ```
 
