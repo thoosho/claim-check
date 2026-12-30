@@ -362,9 +362,10 @@ class Command(unittest.TestCase):
         self.assertEqual((d["points"], d["written_by"]), (3, ["anthropic", "owner"]))
         self.assertIn("Review-Accept: guest", " ".join(d["hints"]))
         page = self.run_it("--comments", comments, "--format", "markdown")[1]
-        self.assertNotIn("**You, ", page)
+        self.assertNotIn("**The person who opened it:**", page)
         mine = self.run_it("--comments", comments, "--author", "owner", "--format", "markdown")[1]
-        self.assertIn("Review-Note: family=human; reviewer=owner; saw=all; verdict=comment;", mine)
+        self.assertIn("Review-Note: family=human; reviewer=YOUR-NAME; saw=all; verdict=comment;", mine)
+        self.assertNotIn("owner", mine.split("**Reviews:")[0])  # the comment asks nobody by name
         self.assertTrue(page.startswith(f"{reviews.MARKER}\n### Review breadth: 3 of 5 ●●●○○\n"), page[:200])
         self.assertIn(f"commit={self.head[:12]}; checked=", page)
         kept = page.split("end of the merge message:")[1].split("```")[1].strip()
